@@ -28,6 +28,7 @@ model Order {
   // Items
   orderItems      OrderItem[]
   payments        Payment[]
+  adminNotifications AdminNotification[]
 
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt

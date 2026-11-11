@@ -1,0 +1,17 @@
+model AdminNotification {
+  id          String    @id @default(uuid())
+  recipientId String
+  recipient   User      @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  orderId     String?
+  order       Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  type        String    @default("NEW_ORDER")
+  title       String
+  message     String
+  data        Json
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([orderId])
+  @@map("admin_notifications")
+}

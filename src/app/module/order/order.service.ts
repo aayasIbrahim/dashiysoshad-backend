@@ -5,6 +5,7 @@ import {
 	PaymentMethod,
 	PaymentStatus,
 	Role,
+	UserStatus,
 } from "../../../generated/prisma/enums";
 import { Prisma } from "../../../generated/prisma/client";
 
@@ -119,7 +120,7 @@ const createOrder = async (payload: CreateOrderPayload, userId?: string) => {
 			};
 		});
 
-		return tx.order.create({
+		const order = await tx.order.create({
 			data: {
 				userId,
 				customerName: payload.customerName,
@@ -136,6 +137,34 @@ const createOrder = async (payload: CreateOrderPayload, userId?: string) => {
 			},
 			include: orderInclude,
 		});
+
+		const admins = await tx.user.findMany({
+			where: {
+				role: { in: [Role.SUPER_ADMIN, Role.ADMIN] },
+				status: UserStatus.ACTIVE,
+			},
+			select: { id: true },
+		});
+		if (admins.length > 0) {
+			const totalPrice = order.totalPrice.toFixed(2);
+			await tx.adminNotification.createMany({
+				data: admins.map((admin) => ({
+					recipientId: admin.id,
+					orderId: order.id,
+					type: "NEW_ORDER",
+					title: `New order #${order.id.slice(0, 8)}`,
+					message: `${order.customerName} placed a ${order.paymentMethod} order for BDT ${totalPrice}.`,
+					data: {
+						orderId: order.id,
+						customerName: order.customerName,
+						totalPrice,
+						paymentMethod: order.paymentMethod,
+					},
+				})),
+			});
+		}
+
+		return order;
 	});
 };
 
@@ -184,8 +213,6 @@ const applyGatewayPaymentStatus = async (
 		status: payment.count ? status : currentPayment.status,
 	};
 };
-
-
 
 const createBkashCheckout = async (
 	orderId: string,
@@ -307,7 +334,6 @@ const createBkashCheckout = async (
 	}
 };
 
-
 const completeBkashPayment = async (
 	paymentId: string,
 	result: BkashPaymentResult,
@@ -371,7 +397,10 @@ const completeBkashPayment = async (
 	return { orderId: finalPayment.orderId, status: finalPayment.status };
 };
 
-const handleBkashCallback = async (paymentId: string, callbackStatus: string) => {
+const handleBkashCallback = async (
+	paymentId: string,
+	callbackStatus: string,
+) => {
 	const payment = await prisma.payment.findUnique({
 		where: { bkashPaymentId: paymentId },
 	});
@@ -505,7 +534,7 @@ const getOrderById = async (id: string, user?: RequestUser) => {
 };
 
 const trackGuestOrder = async (id: string, phone: string) => {
-	console.log({id,phone})
+	console.log({ id, phone });
 	const order = await prisma.order.findFirst({
 		where: {
 			id,

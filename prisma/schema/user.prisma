@@ -9,6 +9,7 @@ model User {
   orders    Order[]
   products  Product[]
   categories Category[]
+  adminNotifications AdminNotification[]
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 }
