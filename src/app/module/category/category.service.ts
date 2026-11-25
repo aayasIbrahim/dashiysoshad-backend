@@ -24,14 +24,26 @@ const categoryInclude = {
 	},
 } as const;
 
-const createCategory = (payload: CreateCategoryPayload, createdById: string) =>
-	prisma.category.create({
+const withProductCount = <T extends { _count: { products: number } }>(
+	category: T,
+) => ({
+	...category,
+	productCount: category._count.products,
+});
+
+const createCategory = async (
+	payload: CreateCategoryPayload,
+	createdById: string,
+) =>
+	withProductCount(
+		await prisma.category.create({
 		data: {
 			...payload,
 			userId: createdById,
 		},
 		include: categoryInclude,
-	});
+		}),
+	);
 
 const getCategories = async (query: CategoryListQuery) => {
 	const where = {
@@ -53,7 +65,7 @@ const getCategories = async (query: CategoryListQuery) => {
 	]);
 
 	return {
-		categories,
+		categories: categories.map(withProductCount),
 		meta: {
 			page: query.page,
 			limit: query.limit,
@@ -73,7 +85,7 @@ const getCategoryById = async (id: string) => {
 		throw new AppError(httpStatus.NOT_FOUND, "Category not found");
 	}
 
-	return category;
+	return withProductCount(category);
 };
 
 const updateCategory = async (id: string, payload: UpdateCategoryPayload) => {
@@ -86,11 +98,13 @@ const updateCategory = async (id: string, payload: UpdateCategoryPayload) => {
 		throw new AppError(httpStatus.NOT_FOUND, "Category not found");
 	}
 
-	return prisma.category.update({
-		where: { id },
-		data: payload,
-		include: categoryInclude,
-	});
+	return withProductCount(
+		await prisma.category.update({
+			where: { id },
+			data: payload,
+			include: categoryInclude,
+		}),
+	);
 };
 
 const deleteCategory = async (id: string) => {
@@ -119,14 +133,16 @@ const deleteCategory = async (id: string) => {
 		);
 	}
 
-	return prisma.category.update({
-		where: { id },
-		data: {
-			isDeleted: true,
-			deletedAt: new Date(),
-		},
-		include: categoryInclude,
-	});
+	return withProductCount(
+		await prisma.category.update({
+			where: { id },
+			data: {
+				isDeleted: true,
+				deletedAt: new Date(),
+			},
+			include: categoryInclude,
+		}),
+	);
 };
 
 export const CategoryService = {
