@@ -12,6 +12,7 @@
     "start": "node dist/src/server.js",
     "seed:products": "tsx scripts/seed-products.ts",
     "reindex:products": "tsx scripts/reindex-products.ts",
+     "test:openrouter": "tsx scripts/testOpenRouter.ts",
     "test": "echo \"Error: no test specified\" && exit 1",
     "format:check": "npx @biomejs/biome format ./src",
     "format:fix": "npx @biomejs/biome format --write ./src",

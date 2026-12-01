@@ -359,6 +359,85 @@
       ]
     },
     {
+      "name": "Chat",
+      "item": [
+        {
+          "name": "Send chat message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Chat response has the expected shape', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data).to.have.property('answer');",
+                  "  pm.expect(body.data).to.have.property('products');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"What garlic products do you have?\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/chat",
+            "auth": { "type": "noauth" }
+          },
+          "response": [
+            {
+              "name": "200 Chat reply",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"What garlic products do you have?\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": "{{baseUrl}}/chat"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"statusCode\": 200,\n  \"message\": \"Chat Reply generated successfully\",\n  \"data\": {\n    \"answer\": \"Here are garlic products we currently have in stock.\",\n    \"products\": [\n      {\n        \"id\": \"product-id\",\n        \"name\": \"Premium Garlic\",\n        \"category\": \"Garlic\",\n        \"price\": \"120\",\n        \"stock\": 20\n      }\n    ]\n  }\n}"
+            },
+            {
+              "name": "400 Empty message",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": "{{baseUrl}}/chat"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Validation Error\",\n  \"errorSources\": [\n    {\n      \"path\": \"message\",\n      \"message\": \"Message Cannot Be Empty\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Cleanup (run only after completing order tests)",
       "item": [
         {

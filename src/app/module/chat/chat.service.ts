@@ -6,12 +6,22 @@ import { vectorStore } from "../../lib/vectorStore";
 import { AppError } from "../../utils/AppError";
 import httpStatus from "http-status";
 import type { IChatResponse, ISendChatMessagePayload } from "./chat.interface";
-import { CHAT_SYSTEM_PROMPT } from "./chat.prompt";
+import {
+	CHAT_SYSTEM_PROMPT,
+	CONDENSE_QUESTION_PROMPT,
+} from "./chat.prompt";
 
 const TOP_K_PRODUCTS = 5;
 
+const productSearchQueryChain = ChatPromptTemplate.fromMessages([
+	["system", CONDENSE_QUESTION_PROMPT],
+	["human", "{question}"],
+])
+	.pipe(chatModel)
+	.pipe(new StringOutputParser());
+
 const answerChain = ChatPromptTemplate.fromMessages([
-	["system", `${CHAT_SYSTEM_PROMPT}\n\nProduct catalog context:\n{context}`],
+	["system", CHAT_SYSTEM_PROMPT],
 	["human", "{question}"],
 ])
 	.pipe(chatModel)
@@ -86,7 +96,14 @@ const sendMessage = async (
 	payload: ISendChatMessagePayload,
 ): Promise<IChatResponse> => {
 	try {
-		const products = await retrieveProducts(payload.message);
+		const searchQuery = await productSearchQueryChain.invoke({
+			question: payload.message,
+		});
+		if (!searchQuery.trim()) {
+			throw new Error("Chat model returned an empty product search query");
+		}
+
+		const products = await retrieveProducts(searchQuery);
 		const answer = await answerChain.invoke({
 			context: buildContext(products),
 			question: payload.message,

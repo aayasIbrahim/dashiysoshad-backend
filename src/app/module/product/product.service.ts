@@ -4,6 +4,7 @@ import { Prisma } from "../../../generated/prisma/client";
 
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../utils/AppError";
+import { ProductEmbeddingService } from "./product.embedding";
 import type {
 	CreateProductPayload,
 	ProductListQuery,
@@ -16,6 +17,24 @@ import {
 	uploadProductImages,
 } from "./product.utils";
 
+const synchronizeProductEmbedding = async (
+	productId: string,
+	action: "created" | "updated" | "deleted",
+) => {
+	try {
+		await ProductEmbeddingService.upsertProductEmbedding(productId);
+	} catch (error) {
+		console.error(`Product embedding sync failed after product was ${action}`, {
+			productId,
+			error,
+		});
+		throw new AppError(
+			httpStatus.SERVICE_UNAVAILABLE,
+			`Product was ${action}, but search indexing failed. Run npm run reindex:products to recover.`,
+		);
+	}
+};
+
 const createProduct = async (
 	payload: CreateProductPayload,
 	productImages: Express.Multer.File[],
@@ -24,8 +43,8 @@ const createProduct = async (
 	await ensureCategoryExists(payload.categoryId);
 	const uploadedImages = await uploadProductImages(productImages);
 
-	try {
-		return await prisma.product.create({
+	const product = await prisma.product
+		.create({
 			data: {
 				...payload,
 				userId: createdById,
@@ -34,11 +53,16 @@ const createProduct = async (
 				stock: payload.stock ?? 0,
 			},
 			include: productInclude,
+		})
+		.catch(async (error: unknown) => {
+			await deleteCloudinaryImages(
+				uploadedImages.map((image) => image.publicId),
+			);
+			throw error;
 		});
-	} catch (error) {
-		await deleteCloudinaryImages(uploadedImages.map((image) => image.publicId));
-		throw error;
-	}
+
+	await synchronizeProductEmbedding(product.id, "created");
+	return product;
 };
 
 const getProducts = async (query: ProductListQuery) => {
@@ -134,8 +158,8 @@ const updateProduct = async (
 
 	const uploadedImages = await uploadProductImages(productImages);
 
-	try {
-		const updatedProduct = await prisma.product.update({
+	const updatedProduct = await prisma.product
+		.update({
 			where: { id, isDeleted: false },
 			data: {
 				...payload,
@@ -147,21 +171,33 @@ const updateProduct = async (
 					: {}),
 			},
 			include: productInclude,
+		})
+		.catch(async (error: unknown) => {
+			await deleteCloudinaryImages(
+					uploadedImages.map((image) => image.publicId),
+			);
+			throw error;
 		});
 
-		if (uploadedImages.length > 0) {
-			await deleteCloudinaryImages(existingProduct.imagePublicIds);
-		}
-
-		return updatedProduct;
-	} catch (error) {
-		await deleteCloudinaryImages(uploadedImages.map((image) => image.publicId));
-		throw error;
+	if (uploadedImages.length > 0) {
+		await deleteCloudinaryImages(existingProduct.imagePublicIds);
 	}
+
+	if (
+		payload.name !== undefined ||
+		payload.description !== undefined ||
+		payload.price !== undefined ||
+		payload.sku !== undefined ||
+		payload.categoryId !== undefined
+	) {
+		await synchronizeProductEmbedding(id, "updated");
+	}
+
+	return updatedProduct;
 };
 
 const deleteProduct = async (id: string) => {
-	return prisma.product.update({
+	const product = await prisma.product.update({
 		where: { id, isDeleted: false },
 		data: {
 			isDeleted: true,
@@ -169,6 +205,9 @@ const deleteProduct = async (id: string) => {
 		},
 		include: productInclude,
 	});
+
+	await synchronizeProductEmbedding(product.id, "deleted");
+	return product;
 };
 
 export const ProductService = {
