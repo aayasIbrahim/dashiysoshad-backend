@@ -9,6 +9,13 @@ export default {
   database_url: process.env.DATABASE_URL,
   bak_url: process.env.APP_URL,
   frontend_url: process.env.FRONTEND_URL,
+  openrouter_api_key: process.env.OPENROUTER_API_KEY ?? "",
+  openrouter_chat_model:
+    process.env.OPENROUTER_CHAT_MODEL ?? "openai/gpt-4o-mini",
+  openrouter_fallback_chat_models:
+    process.env.OPENROUTER_FALLBACK_CHAT_MODELS ?? "",
+  openrouter_embedding_model:
+    process.env.OPENROUTER_EMBEDDING_MODEL ?? "openai/text-embedding-3-small",
   bcrypt_salt_rounds: process.env.BCRYPT_SALT_ROUNDS,
   jwt_access_secret: process.env.JWT_ACCESS_SECRET!,
   jwt_refresh_secret: process.env.JWT_REFRESH_SECRET!,

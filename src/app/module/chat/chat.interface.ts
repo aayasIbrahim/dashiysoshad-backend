@@ -1,17 +1,16 @@
 export interface ISendChatMessagePayload {
 	message: string;
-	sessionId?: string;
 }
 
-export interface IChatDoctor {
+export interface IChatProduct {
 	id: string;
 	name: string;
-	specialization: string;
-	consultationFee: string | null;
+	category: string;
+	price: string;
+	stock: number;
 }
 
 export interface IChatResponse {
-	sessionId: string;
 	answer: string;
-	doctors: IChatDoctor[];
+	products: IChatProduct[];
 }

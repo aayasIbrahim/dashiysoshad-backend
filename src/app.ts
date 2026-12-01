@@ -18,6 +18,7 @@ import { ProductRoutes } from "./app/module/product/product.route";
 import { OrderRoutes } from "./app/module/order/order.route";
 import { StatsRoutes } from "./app/module/stats/stats.route";
 import { AdminNotificationRoutes } from "./app/module/adminNotification/adminNotification.route";
+import { ChatRoutes } from "./app/module/chat/chat.route";
 
 const app: Application = express();
 
@@ -41,6 +42,7 @@ app.use("/api/v1/products", ProductRoutes);
 app.use("/api/v1/orders", OrderRoutes);
 app.use("/api/v1/stats", StatsRoutes);
 app.use("/api/v1/admin/notifications", AdminNotificationRoutes);
+app.use("/api/v1/chat", ChatRoutes);
 
 // Basic route
 app.get("/", async (req: Request, res: Response) => {

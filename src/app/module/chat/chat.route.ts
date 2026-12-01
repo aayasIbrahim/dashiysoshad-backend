@@ -1,7 +1,9 @@
 import { Router } from "express";
-import { validateRequest } from "../../middleware/validateRequest";
+
 import { SendChatMessageZodSchema } from "./chat.validation";
 import { ChatController } from "./chat.controller";
+import { validateRequest } from "../../middleware/validateReques";
+
 
 const router = Router();
 

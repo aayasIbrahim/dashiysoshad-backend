@@ -10,6 +10,8 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/src/server.js",
+    "seed:products": "tsx scripts/seed-products.ts",
+    "reindex:products": "tsx scripts/reindex-products.ts",
     "test": "echo \"Error: no test specified\" && exit 1",
     "format:check": "npx @biomejs/biome format ./src",
     "format:fix": "npx @biomejs/biome format --write ./src",
@@ -18,6 +20,9 @@
     "postinstall": "prisma skills sync || exit 0"
   },
   "dependencies": {
+    "@langchain/core": "^1.5.1",
+    "@langchain/openai": "^1.8.5",
+    "@langchain/pgvector": "^0.1.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "bcryptjs": "^3.0.3",
@@ -29,6 +34,7 @@
     "http-status": "^2.1.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
