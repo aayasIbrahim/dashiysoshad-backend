@@ -8,11 +8,11 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "tsup",
     "start": "node dist/src/server.js",
     "seed:products": "tsx scripts/seed-products.ts",
     "reindex:products": "tsx scripts/reindex-products.ts",
-     "test:openrouter": "tsx scripts/testOpenRouter.ts",
+    "test:openrouter": "tsx scripts/testOpenRouter.ts",
     "test": "echo \"Error: no test specified\" && exit 1",
     "format:check": "npx @biomejs/biome format ./src",
     "format:fix": "npx @biomejs/biome format --write ./src",
@@ -36,6 +36,7 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
     "pg": "^8.23.1",
+    "tsup": "^9.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
